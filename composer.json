@@ -59,6 +59,8 @@
         "mpdf/mpdf": "^8.3",
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^13.4",
+        "symfony/asset": "^8.1",
+        "symfony/asset-mapper": "^8.1",
         "utopia-php/openapi": "^0.2"
     },
     "scripts": {
@@ -71,6 +73,7 @@
     "minimum-stability": "dev",
     "prefer-stable": true,
     "suggest": {
+        "symfony/asset-mapper": "Expose Content CSS and JavaScript through Symfony AssetMapper",
         "mpdf/mpdf": "PDF exports",
         "mcp/sdk": "MCP endpoint",
         "utopia-php/openapi": "OpenAPI content"

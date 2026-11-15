@@ -44,6 +44,7 @@ use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Cache\CacheItemPoolInterface;
+use Symfony\Component\AssetMapper\AssetMapperInterface;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
@@ -121,6 +122,71 @@ final class ServicesTest extends TestCase
         self::assertStringContainsString('Application layout', $response->getContent() ?: '');
         self::assertStringContainsString('<strong>useful</strong>', $response->getContent() ?: '');
         self::assertStringContainsString('<title>About the application</title>', $response->getContent() ?: '');
+    }
+
+    public function testContentAssetsAreMappedFromTheInstalledPackage(): void
+    {
+        (new Filesystem())->mkdir($this->project . '/assets');
+        $this->kernel = new Kernel($this->project, assetMapper: true);
+        $this->kernel->boot();
+        $mapper = $this->kernel->getContainer()->get('test.asset_mapper');
+        self::assertInstanceOf(AssetMapperInterface::class, $mapper);
+
+        $resources = InstalledVersions::getInstallPath('derafu/content') . '/resources';
+        foreach (['css/content.css', 'js/academy.js', 'js/blog.js', 'js/docs.js'] as $file) {
+            $asset = $mapper->getAsset('derafu-content/' . $file);
+            self::assertNotNull($asset);
+            self::assertSame(realpath($resources . '/' . $file), realpath($asset->sourcePath));
+            self::assertNotSame($asset->publicPathWithoutDigest, $asset->publicPath);
+        }
+        self::assertNull($mapper->getAsset('derafu-content/config/content-services.yaml'));
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testApplicationCanImportContentModulesAndLoadStylesheet(): void
+    {
+        (new Filesystem())->mkdir($this->project . '/assets');
+        file_put_contents($this->project . '/assets/app.js', <<<'JS'
+import { initTestForm } from 'derafu-content/js/academy.js';
+import { initBlogCards } from 'derafu-content/js/blog.js';
+import { initDocTOC } from 'derafu-content/js/docs.js';
+document.addEventListener('DOMContentLoaded', () => {
+    initTestForm();
+    initBlogCards();
+    initDocTOC();
+});
+JS);
+        $entries = ['app' => ['path' => './assets/app.js', 'entrypoint' => true]];
+        foreach (['academy', 'blog', 'docs'] as $module) {
+            $path = 'derafu-content/js/' . $module . '.js';
+            $entries[$path] = ['path' => $path];
+        }
+        $importmap = '<?php return ' . var_export($entries, true) . ';';
+        file_put_contents($this->project . '/importmap.php', $importmap);
+        $this->kernel = new Kernel($this->project, assetMapper: true);
+        $this->kernel->boot();
+        $twig = $this->kernel->getContainer()->get('test.twig');
+        self::assertInstanceOf(Environment::class, $twig);
+        $html = $twig->createTemplate(<<<'TWIG'
+<link rel="stylesheet" href="{{ asset('derafu-content/css/content.css') }}">
+{{ importmap('app') }}
+TWIG)->render();
+
+        self::assertMatchesRegularExpression('/content-[a-zA-Z0-9_-]+\.css/', $html);
+        foreach (['academy', 'blog', 'docs'] as $module) {
+            self::assertStringContainsString('derafu-content/js/' . $module . '.js', $html);
+            self::assertMatchesRegularExpression('/' . $module . '-[a-zA-Z0-9_-]+\.js/', $html);
+        }
+        self::assertSame($importmap, file_get_contents($this->project . '/importmap.php'));
+    }
+
+    public function testApplicationCanDisableAssetMapper(): void
+    {
+        $this->kernel->boot();
+        self::assertFalse($this->kernel->getContainer()->has('asset_mapper'));
+        $response = $this->kernel->handle(Request::create('/knowledge/pages/about'));
+        self::assertSame(200, $response->getStatusCode(), $response->getContent() ?: '');
     }
 
     /** @return iterable<string, array{string}> */

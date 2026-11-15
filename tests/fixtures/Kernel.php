@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Derafu\TestsContentBundle\Fixture;
 
+use Composer\InstalledVersions;
 use Derafu\ContentBundle\ContentBundle;
 use Derafu\TranslationBundle\TranslationBundle;
 use Derafu\TwigComponentsBundle\TwigComponentsBundle;
@@ -12,6 +13,7 @@ use Symfony\Bundle\TwigBundle\TwigBundle;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
 use Symfony\Component\HttpKernel\Bundle\BundleInterface;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;
@@ -25,6 +27,7 @@ final class Kernel extends BaseKernel
         private readonly array $options = [],
         bool $debug = true,
         private readonly bool $applicationRenderer = false,
+        private readonly bool $assetMapper = false,
     ) {
         parent::__construct('test', $debug);
     }
@@ -59,11 +62,24 @@ final class Kernel extends BaseKernel
                 'http_method_override' => false,
                 'handle_all_throwables' => true,
                 'php_errors' => ['log' => false],
+                'assets' => $this->assetMapper,
+                'asset_mapper' => $this->assetMapper ? [
+                    'paths' => [$this->project . '/assets' => ''],
+                    'importmap_polyfill' => false,
+                ] : false,
             ]);
             $container->loadFromExtension('twig', ['default_path' => $this->project . '/templates', 'strict_variables' => true]);
             $container->loadFromExtension('derafu_content', $this->options);
             $services = new YamlFileLoader($container, new FileLocator(__DIR__ . '/config'));
             $services->load('test-services.yaml');
+            if ($this->assetMapper) {
+                // TwigBundle omits optional integrations installed only for development.
+                // Load its native importmap wiring for this AssetMapper-enabled test app.
+                (new PhpFileLoader($container, new FileLocator()))->load(
+                    InstalledVersions::getInstallPath('symfony/twig-bundle') . '/Resources/config/importmap.php'
+                );
+                $container->setAlias('test.asset_mapper', 'asset_mapper')->setPublic(true);
+            }
             if ($this->applicationRenderer) {
                 $services->load('application-renderer-services.yaml');
             }

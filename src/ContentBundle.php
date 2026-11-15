@@ -15,6 +15,7 @@ namespace Derafu\ContentBundle;
 use Composer\InstalledVersions;
 use Derafu\Array\ArrayReader;
 use Derafu\ContentBundle\DependencyInjection\ContentPass;
+use Symfony\Component\AssetMapper\AssetMapperInterface;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -32,6 +33,26 @@ final class ContentBundle extends AbstractBundle
     {
         parent::build($container);
         $container->addCompilerPass(new ContentPass());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function prependExtension(ContainerConfigurator $configurator, ContainerBuilder $container): void
+    {
+        if (!interface_exists(AssetMapperInterface::class)) {
+            return;
+        }
+
+        $resources = InstalledVersions::getInstallPath('derafu/content') . '/resources';
+        $container->prependExtensionConfig('framework', [
+            'asset_mapper' => [
+                'paths' => [
+                    $resources . '/css' => 'derafu-content/css',
+                    $resources . '/js' => 'derafu-content/js',
+                ],
+            ],
+        ]);
     }
 
     /**
