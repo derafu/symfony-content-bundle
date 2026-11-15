@@ -142,6 +142,28 @@ final class ServicesTest extends TestCase
         self::assertNull($mapper->getAsset('derafu-content/config/content-services.yaml'));
     }
 
+    public function testMarkdownStylesheetImportsResolveToVersionedAssets(): void
+    {
+        (new Filesystem())->mkdir($this->project . '/assets');
+        $this->kernel = new Kernel($this->project, assetMapper: true);
+        $this->kernel->boot();
+        $mapper = $this->kernel->getContainer()->get('test.asset_mapper');
+        self::assertInstanceOf(AssetMapperInterface::class, $mapper);
+
+        $stylesheet = $mapper->getAsset('derafu-markdown/css/markdown.css');
+        self::assertNotNull($stylesheet);
+        self::assertNotNull($stylesheet->content);
+        $resources = InstalledVersions::getInstallPath('derafu/markdown') . '/resources/css';
+        self::assertSame(realpath($resources . '/markdown.css'), realpath($stylesheet->sourcePath));
+        foreach (['body.css', 'code.css'] as $file) {
+            $dependency = $mapper->getAsset('derafu-markdown/css/' . $file);
+            self::assertNotNull($dependency);
+            self::assertSame(realpath($resources . '/' . $file), realpath($dependency->sourcePath));
+            self::assertNotSame($dependency->publicPathWithoutDigest, $dependency->publicPath);
+            self::assertStringContainsString(basename($dependency->publicPath), $stylesheet->content);
+        }
+    }
+
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     public function testApplicationCanImportContentModulesAndLoadStylesheet(): void
@@ -170,10 +192,12 @@ JS);
         self::assertInstanceOf(Environment::class, $twig);
         $html = $twig->createTemplate(<<<'TWIG'
 <link rel="stylesheet" href="{{ asset('derafu-content/css/content.css') }}">
+<link rel="stylesheet" href="{{ asset('derafu-markdown/css/markdown.css') }}">
 {{ importmap('app') }}
 TWIG)->render();
 
         self::assertMatchesRegularExpression('/content-[a-zA-Z0-9_-]+\.css/', $html);
+        self::assertMatchesRegularExpression('/markdown-[a-zA-Z0-9_-]+\.css/', $html);
         foreach (['academy', 'blog', 'docs'] as $module) {
             self::assertStringContainsString('derafu-content/js/' . $module . '.js', $html);
             self::assertMatchesRegularExpression('/' . $module . '-[a-zA-Z0-9_-]+\.js/', $html);

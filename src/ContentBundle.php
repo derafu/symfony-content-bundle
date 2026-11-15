@@ -50,6 +50,7 @@ final class ContentBundle extends AbstractBundle
                 'paths' => [
                     $resources . '/css' => 'derafu-content/css',
                     $resources . '/js' => 'derafu-content/js',
+                    InstalledVersions::getInstallPath('derafu/markdown') . '/resources/css' => 'derafu-markdown/css',
                 ],
             ],
         ]);
