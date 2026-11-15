@@ -123,6 +123,56 @@ final class ServicesTest extends TestCase
         self::assertStringContainsString('<title>About the application</title>', $response->getContent() ?: '');
     }
 
+    /** @return iterable<string, array{string}> */
+    public static function applicationLayoutBlocks(): iterable
+    {
+        yield 'content block' => ['content'];
+        yield 'main block' => ['main'];
+    }
+
+    #[DataProvider('applicationLayoutBlocks')]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testBundleLayoutOverridePreservesApplicationStructure(string $block): void
+    {
+        $filesystem = new Filesystem();
+        $filesystem->mkdir($this->project . '/templates/bundles/ContentBundle');
+        file_put_contents(
+            $this->project . '/templates/base.html.twig',
+            '<html><body>{% block body %}<nav>Application navigation</nav>{% block ' . $block . ' %}{% endblock %}<footer>Application footer</footer>{% endblock %}</body></html>'
+        );
+        $adapter = '{% extends derafu_content_layout %}';
+        if ($block !== 'content') {
+            $adapter .= '{% block ' . $block . ' %}{{ block("content") }}{% endblock %}';
+        }
+        file_put_contents($this->project . '/templates/bundles/ContentBundle/layout.html.twig', $adapter);
+
+        $response = $this->kernel->handle(Request::create('/knowledge/pages/about'));
+        $html = $response->getContent() ?: '';
+        self::assertSame(200, $response->getStatusCode(), $html);
+        self::assertStringContainsString('<nav>Application navigation</nav>', $html);
+        self::assertStringContainsString('<footer>Application footer</footer>', $html);
+        self::assertSame(1, substr_count($html, '<strong>useful</strong>'));
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testBundleLayoutOverrideCanExtendOriginalTemplate(): void
+    {
+        (new Filesystem())->mkdir($this->project . '/templates/bundles/ContentBundle');
+        file_put_contents(
+            $this->project . '/templates/bundles/ContentBundle/layout.html.twig',
+            '{% extends "@!Content/layout.html.twig" %}{% block body %}<aside>Application adapter</aside>{{ parent() }}{% endblock %}'
+        );
+
+        $response = $this->kernel->handle(Request::create('/knowledge/pages/about'));
+        $html = $response->getContent() ?: '';
+        self::assertSame(200, $response->getStatusCode(), $html);
+        self::assertStringContainsString('Application layout', $html);
+        self::assertStringContainsString('<aside>Application adapter</aside>', $html);
+        self::assertSame(1, substr_count($html, '<strong>useful</strong>'));
+    }
+
     public function testJsonAndMarkdownUseContentNegotiationAndGeneratedLinks(): void
     {
         $response = $this->kernel->handle(Request::create('/knowledge/pages/about.json'));
