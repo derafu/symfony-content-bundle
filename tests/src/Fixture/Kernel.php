@@ -70,7 +70,7 @@ final class Kernel extends BaseKernel
             ]);
             $container->loadFromExtension('twig', ['default_path' => $this->project . '/templates', 'strict_variables' => true]);
             $container->loadFromExtension('derafu_content', $this->options);
-            $services = new YamlFileLoader($container, new FileLocator(__DIR__ . '/config'));
+            $services = new YamlFileLoader($container, new FileLocator(dirname(__DIR__, 2) . '/fixtures/config'));
             $services->load('test-services.yaml');
             if ($this->assetMapper) {
                 // TwigBundle omits optional integrations installed only for development.

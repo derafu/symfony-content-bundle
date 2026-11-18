@@ -15,10 +15,10 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Throwable;
 use Utopia\OpenAPI\Parser;
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+require dirname(__DIR__, 2) . '/vendor/autoload.php';
 // Composer omits the test namespace when installed with --no-dev.
-require __DIR__ . '/fixtures/Kernel.php';
-require __DIR__ . '/fixtures/FixtureController.php';
+require __DIR__ . '/Fixture/Kernel.php';
+require __DIR__ . '/Fixture/FixtureController.php';
 
 function check(bool $condition, string $message): void
 {
@@ -47,7 +47,7 @@ function requiresPackage(Kernel $kernel, Request $request, string $package): voi
 check(!class_exists(Server::class) && !class_exists(Mpdf::class) && !class_exists(Parser::class), 'Run this check after composer install --no-dev.');
 $filesystem = new Filesystem();
 $project = sys_get_temp_dir() . '/derafu-content-runtime-' . bin2hex(random_bytes(8));
-$filesystem->mirror(__DIR__ . '/fixtures/site', $project);
+$filesystem->mirror(dirname(__DIR__) . '/fixtures/site', $project);
 $kernel = new Kernel($project, ['content' => ['plugins' => ['pages' => null, 'docs' => null]]], false);
 $exitCode = 0;
 try {

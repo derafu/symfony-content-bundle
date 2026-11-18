@@ -21,8 +21,7 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Derafu\\TestsContentBundle\\": "tests/src/",
-            "Derafu\\TestsContentBundle\\Fixture\\": "tests/fixtures/"
+            "Derafu\\TestsContentBundle\\": "tests/src/"
         }
     },
     "require": {
@@ -68,7 +67,7 @@
         "phpcs-fix": "vendor/bin/php-cs-fixer fix -v --config=php-cs-fixer.php",
         "phpcs": "vendor/bin/php-cs-fixer fix -v --dry-run --diff --config=php-cs-fixer.php",
         "phpstan": "vendor/bin/phpstan analyse --configuration=phpstan.neon --memory-limit=1G",
-        "tests-runtime": "php tests/runtime.php"
+        "tests-runtime": "php tests/src/runtime.php"
     },
     "minimum-stability": "dev",
     "prefer-stable": true,
