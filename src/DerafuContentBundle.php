@@ -22,7 +22,7 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
 /** Integrates Content with Symfony routing, rendering and translations. */
-final class ContentBundle extends AbstractBundle
+final class DerafuContentBundle extends AbstractBundle
 {
     protected string $extensionAlias = 'derafu_content';
 

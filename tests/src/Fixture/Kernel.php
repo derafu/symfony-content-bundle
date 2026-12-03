@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Derafu\TestsContentBundle\Fixture;
 
 use Composer\InstalledVersions;
-use Derafu\ContentBundle\ContentBundle;
-use Derafu\TranslationBundle\TranslationBundle;
-use Derafu\TwigComponentsBundle\TwigComponentsBundle;
+use Derafu\ContentBundle\DerafuContentBundle;
+use Derafu\TranslationBundle\DerafuTranslationBundle;
+use Derafu\TwigComponentsBundle\DerafuTwigComponentsBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\TwigBundle\TwigBundle;
 use Symfony\Component\Config\FileLocator;
@@ -42,9 +42,9 @@ final class Kernel extends BaseKernel
         yield new FrameworkBundle();
         yield new TwigBundle();
         yield new TwigComponentBundle();
-        yield new TranslationBundle();
-        yield new TwigComponentsBundle();
-        yield new ContentBundle();
+        yield new DerafuTranslationBundle();
+        yield new DerafuTwigComponentsBundle();
+        yield new DerafuContentBundle();
     }
 
     /**

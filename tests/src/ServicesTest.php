@@ -16,9 +16,9 @@ use Derafu\Content\Plugin\Pages\PagesController;
 use Derafu\Content\Plugin\Search\SearchController;
 use Derafu\Content\Plugin\Sitemap\SitemapController;
 use Derafu\Content\Plugin\Storage\StorageController;
-use Derafu\ContentBundle\ContentBundle;
 use Derafu\ContentBundle\Contract\RouteCollectorInterface;
 use Derafu\ContentBundle\DependencyInjection\ContentPass;
+use Derafu\ContentBundle\DerafuContentBundle;
 use Derafu\ContentBundle\Http\ContentSubscriber;
 use Derafu\ContentBundle\Http\McpDependencySubscriber;
 use Derafu\ContentBundle\Http\RequestConverter;
@@ -37,7 +37,7 @@ use Derafu\TestsContentBundle\Fixture\FixtureController;
 use Derafu\TestsContentBundle\Fixture\Kernel;
 use Derafu\TestsContentBundle\Fixture\RoutePagesPlugin;
 use Derafu\Translation\Exception\Core\TranslatableLogicException;
-use Derafu\TwigComponentsBundle\TwigComponentsBundle;
+use Derafu\TwigComponentsBundle\DerafuTwigComponentsBundle;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
@@ -53,7 +53,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
-#[CoversClass(ContentBundle::class)]
+#[CoversClass(DerafuContentBundle::class)]
 #[CoversClass(McpDependencySubscriber::class)]
 #[CoversClass(ContentBundleTranslationResourceProvider::class)]
 #[CoversClass(ContentPass::class)]
@@ -226,7 +226,7 @@ TWIG)->render();
     public function testBundleLayoutOverridePreservesApplicationStructure(string $block): void
     {
         $filesystem = new Filesystem();
-        $filesystem->mkdir($this->project . '/templates/bundles/ContentBundle');
+        $filesystem->mkdir($this->project . '/templates/bundles/DerafuContentBundle');
         file_put_contents(
             $this->project . '/templates/base.html.twig',
             '<html><body>{% block body %}<nav>Application navigation</nav>{% block ' . $block . ' %}{% endblock %}<footer>Application footer</footer>{% endblock %}</body></html>'
@@ -235,7 +235,7 @@ TWIG)->render();
         if ($block !== 'content') {
             $adapter .= '{% block ' . $block . ' %}{{ block("content") }}{% endblock %}';
         }
-        file_put_contents($this->project . '/templates/bundles/ContentBundle/layout.html.twig', $adapter);
+        file_put_contents($this->project . '/templates/bundles/DerafuContentBundle/layout.html.twig', $adapter);
 
         $response = $this->kernel->handle(Request::create('/knowledge/pages/about'));
         $html = $response->getContent() ?: '';
@@ -249,10 +249,10 @@ TWIG)->render();
     #[PreserveGlobalState(false)]
     public function testBundleLayoutOverrideCanExtendOriginalTemplate(): void
     {
-        (new Filesystem())->mkdir($this->project . '/templates/bundles/ContentBundle');
+        (new Filesystem())->mkdir($this->project . '/templates/bundles/DerafuContentBundle');
         file_put_contents(
-            $this->project . '/templates/bundles/ContentBundle/layout.html.twig',
-            '{% extends "@!Content/layout.html.twig" %}{% block body %}<aside>Application adapter</aside>{{ parent() }}{% endblock %}'
+            $this->project . '/templates/bundles/DerafuContentBundle/layout.html.twig',
+            '{% extends "@!DerafuContent/layout.html.twig" %}{% block body %}<aside>Application adapter</aside>{{ parent() }}{% endblock %}'
         );
 
         $response = $this->kernel->handle(Request::create('/knowledge/pages/about'));
@@ -519,7 +519,7 @@ TWIG)->render();
     public function testComponentsAreRegisteredByTheirBundleWithoutDuplicateTemplatePaths(): void
     {
         $this->kernel->boot();
-        self::assertInstanceOf(TwigComponentsBundle::class, $this->kernel->getBundle('TwigComponentsBundle'));
+        self::assertInstanceOf(DerafuTwigComponentsBundle::class, $this->kernel->getBundle('DerafuTwigComponentsBundle'));
         $twig = $this->kernel->getContainer()->get('test.twig');
         self::assertInstanceOf(Environment::class, $twig);
         $loader = $twig->getLoader();
